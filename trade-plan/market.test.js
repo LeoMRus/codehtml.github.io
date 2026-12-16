@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),M=require('./market.js');
+const obj={securities:{columns:['SECID','MINSTEP','STEPPRICE','INITIALMARGIN','IMTIME','LASTTRADEDATE'],data:[['EX1',.1,8.5,12000,'2026-12-15 18:00:00','2027-03-19'],['EX2',1,1,null],['BAD',1,null,100]]},marketdata:{columns:['SECID','BID','OFFER','LAST'],data:[['EX2',100,102,null],['EX1',232,234,233]]}};
+const snap=M.parse(obj,'stamp');assert.equal(snap.length,2);assert.equal(snap[0].last,233);assert.equal(snap[0].margin,12000);assert.equal(snap[1].margin,null);assert.equal(snap[1].last,null);
+assert.equal(M.parse({securities:[{SECID:'NA',MINSTEP:1,STEPPRICE:0.8,INITIALMARGIN:3456}]}).length,1);
+const plan={active:true,exchangeGO:'12000',entries:[{qty:10},{qty:25}]};
+assert.equal(M.marginInfo(plan).total,420000);
+assert.equal(M.marginInfo({...plan,brokerGO:'12 500,50'}).total,437517.5);
+assert.equal(M.marginInfo({...plan,brokerGO:'-5'}).total,null);
+assert.deepEqual(M.book([plan,{...plan,exchangeGO:''},{...plan,active:false}]),{total:420000,unknown:1});
+assert.ok(!M.url().includes('EX1'));console.log('PASS: ISS column pairing, missing quotes, overrides, aggregate margin');
