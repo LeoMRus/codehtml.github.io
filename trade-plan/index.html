@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
 <title>Торговый план · Market Clock</title>
-<link rel="stylesheet" href="style.css?v=3">
-<script src="engine.js" defer></script><script src="market.js?v=3" defer></script><script src="app.js?v=3" defer></script>
+<link rel="stylesheet" href="style.css?v=4">
+<script src="engine.js" defer></script><script src="market.js?v=4" defer></script><script src="app.js?v=4" defer></script><script src="desk.js?v=4" defer></script>
 </head>
 <body>
 <nav><div class="shell nav-inner"><a class="brand" href="../"><span class="clock">◷</span> Market Clock</a><div class="navlinks"><a href="../forts/">Фьючерсы</a><a href="./" aria-current="page">Торговый план</a></div><span class="local-status" id="storageStatus">Локальные данные</span></div></nav>
 <main class="shell">
-<header class="pagehead"><div><h1>Торговый план</h1><p>Рассчитай весь сценарий сделки до входа: объём, стоп, цели и риск остатка.</p></div><div class="actions"><button id="copy" class="secondary">Копировать план</button><button id="export" class="secondary">Скачать JSON</button><label class="button secondary import">Загрузить JSON<input type="file" id="import" accept=".json,application/json"></label></div></header>
+<header class="pagehead"><div><h1>Торговый план</h1><p>Рассчитай весь сценарий сделки до входа: объём, стоп, цели и риск остатка.</p></div><div class="actions"><button id="deskLink" class="primary">Проверить идею</button><button id="copy" class="secondary">Копировать план</button><button id="export" class="secondary">Скачать JSON</button><label class="button secondary import">Загрузить JSON<input type="file" id="import" accept=".json,application/json"></label></div></header>
 <section class="panel daily" aria-labelledby="dailyTitle">
  <div class="section-title"><h2 id="dailyTitle">Дневной риск</h2><button id="newDay" class="smallbtn">Новый день</button></div>
  <div id="dayNote" class="muted note"></div>
@@ -28,12 +28,25 @@
 <div class="workbar"><div id="tabs" class="tabs" role="group" aria-label="Сценарии сделок"></div><button class="primary" id="addPlan">+ Сделка</button></div>
 <section class="panel marketboard" aria-label="Контракт">
  <div class="picker"><div><div class="ticker-line"><label>Выбрать тикер<input id="symbol" list="contracts" autocomplete="off" placeholder="Тикер или название"><datalist id="contracts"></datalist></label><button id="applySpec" class="secondary">Применить</button></div>
- <div id="quick" class="actions"></div></div>
+ <button id="allTickers" class="smallbtn">Все тикеры и избранное ↗</button><div id="quick" class="actions"></div></div>
  <div><div class="section-title"><h2 id="marketTitle">Контракт</h2><button class="smallbtn" id="useQuote">Цена в первый вход</button></div>
  <div class="quotes"><div>Последняя сделка<b id="lastPrice">—</b></div><div>Спрос / предложение<b id="spread">—</b></div><div>ГО биржи, ₽ / шт.<b id="marketGO">—</b></div><div>Последний день<b id="lastDay">—</b></div></div>
  <p class="hint" id="reference"></p><p id="expiryHint"></p></div></div>
  <details><summary>Параметры биржи и загрузка снимка</summary><p class="hint" id="extraQuotes"></p><p class="hint">При недоступности ISS можно <a id="downloadMoex" target="_blank" rel="noopener noreferrer">открыть JSON Мосбиржи</a>, сохранить его и загрузить здесь. Котировки могут запаздывать.</p><label class="button secondary import">Загрузить снимок ISS<input type="file" id="loadMoex" accept=".json,application/json"></label></details>
  </section>
+<section id="desk" class="panel">
+ <div class="section-title"><h2>Проверка идеи <span id="deskSym"></span></h2><button class="secondary" id="review">Разобрать в ChatGPT ↗</button></div>
+ <div class="fields context">
+ <label>Структура H1<select id="bias" data-plan="bias"><option value="">Не оценивал</option><option value="long">Выше пики и впадины</option><option value="short">Ниже пики и впадины</option><option value="range">Диапазон</option></select></label>
+ <label>Закрытие M15<select id="breakout" data-plan="breakout"><option value="">Внутри диапазона</option><option value="long">Выше локального пика</option><option value="short">Ниже минимума</option></select></label>
+ <label>Повторный тест<select id="retest" data-plan="retest"><option value="">Жду теста</option><option value="ok">Уровень удержан</option><option value="fail">Возврат в диапазон</option></select></label>
+ <label>Выйти до, МСК<input id="deadline" type="datetime-local" data-plan="deadline"></label>
+ </div>
+ <div class="fields two context-note"><label>Условие входа<input id="trigger" maxlength="180" data-plan="trigger" placeholder="Что должно произойти после теста?"></label><label>Когда идея отменяется<input id="invalid" maxlength="180" data-plan="invalid" placeholder="Какое движение опровергнет сценарий?"></label></div>
+ <p class="hint" id="checkResult" role="status"></p>
+ <div class="actions"><button id="pin" class="primary">Закрепить план</button><button id="resume" class="secondary" hidden>Открыть закреплённый</button><button id="historyBtn" class="smallbtn">Журнал</button></div>
+ <p class="hint">Оценка по твоим отметкам. Ты сам отмечаешь структуру графика и исполнение ступеней. Закрепление фиксирует копию одного плана и не отправляет заявок.</p>
+</section>
 <div class="workspace">
 <aside class="panel setup">
  <div class="section-title"><h2>Параметры</h2><label class="toggle"><input type="checkbox" data-plan="active" id="active"> Учитывать в риске</label></div>
@@ -74,5 +87,34 @@
 </div></div>
 <details class="panel methodology"><summary>Как считаются риск, прибыль и стопы</summary><p>Стоимость пункта = стоимость шага / шаг цены. Для USD-контракта стоимость шага переводится в рубли по указанному курсу. Результат = направление × изменение цены × стоимость пункта × число контрактов минус комиссия и заданное проскальзывание. Для выходов используется взвешенная средняя цена всех входов. Суммарный начальный риск считается по всем входам при едином стопе; при последовательном исполнении таблица показывает накопление риска.</p><p>Допустимая средняя цена входа рассчитывается из стопа, суммарного объёма, издержек и меньшего из дневного и сделочного бюджета. «Стоп по риску» округляет цену к входу до допустимого шага. «Объём по риску» меняет объёмы пропорционально, сохраняя целые контракты. Цели 1/2/3R основаны на риске на контракт с учётом издержек. «Стопы в безубыток» рассчитывает общий результат сделки с уже закрытыми ступенями и не расширяет стоп. Незакрытый остаток в сценарной прибыли считается по последнему стопу, а не несуществующей цели.</p><p>Все расчёты сценарные. Лимит не гарантирован: возможны гэпы, изменение биржевой стоимости шага, курс, нехватка ликвидности и расхождение исполнения с планом. Проверь спецификацию и заявки у брокера. Сервис не отправляет ордера и не требует подключения счёта.</p><p>«Обновить MOEX» запрашивает публичные данные ISS по фьючерсам. При открытии обновляется справочник. Ручная стоимость шага имеет приоритет при включённой фиксации. ГО позиции равно объёму всех входов, умноженному на ГО за контракт. Указанное вручную ГО брокера заменяет биржевое. Портфельные льготы, надбавки и изменение ГО во времени не моделируются. ГО не ограничивает убыток. Смена тикера с заполненными уровнями создаёт отдельный неактивный план без переноса цен. Для повторного входа можно дублировать план. Резервный справочник берётся из существующей страницы <a href="../forts/">Фьючерсы MOEX</a>; это снимок, не поток котировок. Ручной ввод доступен без сети. Ссылки: <a href="https://www.moex.com/ru/derivatives/" target="_blank" rel="noopener">Мосбиржа</a> · <a href="https://www.cmegroup.com/" target="_blank" rel="noopener">CME</a>.</p></details>
 <footer>Данные хранятся локально в браузере. Экспорт JSON содержит введённые тобой планы — храни его приватно.</footer>
-</main><div id="toast" role="status" aria-live="polite"></div>
+</main><dialog id="catalog" aria-labelledby="catTitle"><div class="section-title"><h2 id="catTitle">Контракты</h2><button data-close>Закрыть</button></div>
+<label>Поиск по коду или активу<input id="findTicker" autocomplete="off" placeholder="Золото, Nasdaq, SPY, RGBI…"></label>
+<div class="actions" id="filters"><button data-filter="all">Все</button><button data-filter="fav">★ Избранные</button><button data-filter="moex">MOEX</button><button data-filter="cme">CME</button></div>
+<div id="choices"></div><p class="hint" id="count"></p></dialog>
+<dialog id="analysis" aria-labelledby="reviewTitle"><div class="section-title"><h2 id="reviewTitle">Разбор в ChatGPT</h2><button data-close>Закрыть</button></div>
+<label>Задача<select id="question"><option>До входа</option><option>Перед добором</option><option>Выход или удержание</option><option>После сделки</option></select></label>
+<label class="toggle"><input id="amounts" type="checkbox"> Включить объёмы, издержки и суммы риска</label>
+<label class="toggle"><input id="includeNotes" type="checkbox"> Включить мои текстовые заметки</label>
+<label>Предпросмотр запроса<textarea rows="11" id="promptText" readonly></textarea></label>
+<p class="hint">Проверь текст, скопируй и вставь его в этот диалог или в новый чат. Можно приложить H1 и M15. Автоматической отправки нет.</p>
+<div class="actions"><button id="copyPrompt" class="primary">Копировать запрос</button><a class="button secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Открыть ChatGPT ↗</a></div><p id="copyState" role="status"></p></dialog>
+<dialog id="journal"><div class="section-title"><h2>Журнал решений</h2><button data-close>Закрыть</button></div><p class="hint">Последние 50 записей в этом браузере. В экспорт плана журнал не входит.</p><div id="records"></div></dialog>
+<section id="focusDesk" class="shell" hidden>
+ <div class="section-title"><h1 id="focusTitle"></h1><button id="backEdit" class="secondary">К расчётам</button></div>
+ <p class="hint">Зафиксированный сценарий · ручные отметки · без подключения к брокеру</p>
+ <div class="panel"><div class="section-title"><h2 id="phase"></h2><b id="clockLeft"></b></div>
+ <div id="nextMove"></div>
+ <div class="focusGrid"><div>Стоп по плану<b id="protect"></b></div><div>Объём по отметкам<b id="leftQty"></b></div><div>Выйти до, МСК<b id="exitAt"></b></div></div>
+ <p id="ideaText"></p><p id="cancelText"></p>
+ <div id="checks"></div>
+ <div class="actions"><button class="primary" id="stepNext">Отметить исполнение</button><button class="secondary" id="stepBack">Отменить отметку</button><button id="reviewFixed" class="secondary">Разбор в ChatGPT</button></div>
+ <p class="hint">Отмечай только полное исполнение ступени. При частичном исполнении сверь объём и стоп в терминале. Изменение отметок не двигает заявки и не высвобождает дневной риск.</p>
+ </div>
+ <div class="panel"><h2>Завершить сценарий</h2><div class="fields two">
+ <label>Итог<select id="outcome"><option>По плану</option><option>Стоп</option><option>Ранний выход</option><option>Удерживал дольше</option><option>Входа не было</option><option>Другое</option></select></label>
+ <label>Наблюдение<input id="lesson" maxlength="180" placeholder="Что повторить или изменить?"></label></div>
+ <p class="hint">После закрытия у брокера внеси реальный итог в «Результат дня» и отключи завершённый план в расчёте риска.</p>
+ <button class="secondary" id="finish">В журнал и снять закрепление</button></div>
+</section>
+<div id="toast" role="status" aria-live="polite"></div>
 </body></html>

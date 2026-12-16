@@ -8,7 +8,7 @@ const signed=x=>Number.isFinite(x)?(x>0?'+':'')+money(x):'—';
 const price=x=>Number.isFinite(x)?priceFmt.format(x):'—';
 const dateKey=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const id=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
-const blankPlan=()=>({id:id(),name:'Новая сделка',symbol:'',horizon:'day',side:'long',active:false,tick:'1',tickValue:'1',currency:'RUB',fx:'',fee:'0',entrySlip:'0',stopSlip:'1',targetSlip:'0',gap:'0',budget:'30000',goal:'90000',stop:'',entries:[{price:'',qty:'0'}],exits:[{price:'',qty:'0',stop:''}],specLabel:'',brokerGO:'',exchangeGO:'',marketSource:'',marketAt:'',expiry:'',imtime:'',quote:'',quoteAt:'',lockSpec:false});
+const blankPlan=()=>({id:id(),name:'Новая сделка',symbol:'',horizon:'day',side:'long',active:false,tick:'1',tickValue:'1',currency:'RUB',fx:'',fee:'0',entrySlip:'0',stopSlip:'1',targetSlip:'0',gap:'0',budget:'30000',goal:'90000',stop:'',entries:[{price:'',qty:'0'}],exits:[{price:'',qty:'0',stop:''}],specLabel:'',brokerGO:'',exchangeGO:'',marketSource:'',marketAt:'',expiry:'',imtime:'',quote:'',quoteAt:'',lockSpec:false,bias:'',breakout:'',retest:'',trigger:'',invalid:'',deadline:''});
 const example=()=>({...blankPlan(),name:'Демо · условные цены',symbol:'DEMO',active:true,tick:'1',tickValue:'10',stop:'980',fee:'3',entrySlip:'1',stopSlip:'2',targetSlip:'1',gap:'5',budget:'15000',goal:'30000',entries:[{price:'1000',qty:'20'},{price:'995',qty:'30'}],exits:[{price:'1030',qty:'25',stop:'1000'},{price:'1045',qty:'12',stop:'1030'},{price:'1060',qty:'13',stop:''}],specLabel:'Учебный пример, не котировка реального контракта.'});
 const fresh=()=>{let p=example();return {version:1,date:dateKey(),dailyLimit:'100000',realized:'0',externalRisk:'0',buffer:'10000',dailyGoal:'300000',plans:[p],selected:p.id}};
 const toStr=(v,f='')=>['string','number'].includes(typeof v)?String(v).slice(0,200):f;
@@ -102,7 +102,7 @@ function refresh(){
  scenarios(m);
  const be=$('autoBe');be.disabled=!exGood||!m.exitRows?.length;
  $('addEntry').disabled=p.entries.length>=20;$('addExit').disabled=p.exits.length>=20;
- save()
+ save();window.dispatchEvent(new Event('planchange'))
 }
 function adjustBudget(){const p=selected(),m=E.evaluate(p),d=E.daily(state,state.plans.map(plan=>({plan,m:E.evaluate(plan)})));
  if(!d.valid)return NaN;
@@ -174,11 +174,11 @@ function showMarket(p,metrics){
 function changeSymbol(value){
  const raw=symKey(value);
  if(!raw||raw===symKey(selected().symbol)&&raw==='DEMO')return;
- const alias=refs.find(r=>symKey(r[1])===raw);
+ const alias=refs.find(r=>symKey(r[1])===raw)||[...feed.values()].map(r=>[r.id,r.name]).find(r=>symKey(r[1])===raw);
  const sym=alias?symKey(alias[0]):raw;
  if(!/^[A-Z0-9._-]{1,24}$/.test(sym)){toast('Введите тикер, например NAH7.');return}
  let p=selected(),different=symKey(p.symbol)!==sym;
- const existing=state.plans.find(x=>symKey(x.symbol)===sym);
+ const existing=state.plans.find(x=>symKey(x.symbol)===sym&&p.symbol);
  if(different&&existing){state.selected=existing.id;renderForm();toast('Открыт сохранённый план '+sym);return}
  const filled=p.entries.some(r=>E.pos(r.price)||E.pos(r.qty))||E.pos(p.stop)||p.exits.some(r=>E.pos(r.price)||E.pos(r.qty));
  if(different&&filled){
@@ -188,7 +188,7 @@ function changeSymbol(value){
    state.plans.push(p);state.selected=p.id;
  }
  if(different){
-  Object.assign(p,{symbol:sym,brokerGO:'',exchangeGO:'',imtime:'',marketAt:'',marketSource:'',expiry:'',quote:'',quoteAt:'',specLabel:'',lockSpec:false,tick:'',tickValue:'',currency:'RUB'});
+  Object.assign(p,{bias:'',breakout:'',retest:'',trigger:'',invalid:'',deadline:'',symbol:sym,brokerGO:'',exchangeGO:'',imtime:'',marketAt:'',marketSource:'',expiry:'',quote:'',quoteAt:'',specLabel:'',lockSpec:false,tick:'',tickValue:'',currency:'RUB'});
   if(!p.name||p.name==='Новая сделка')p.name=p.horizon==='day'?'Интрадей':'Среднесрочный';
  }
  const r=feed.get(sym),ref=lookup(sym);
