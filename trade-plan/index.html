@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<title>Торговый план · Market Clock</title>
+<link rel="stylesheet" href="style.css">
+<script src="engine.js" defer></script><script src="app.js" defer></script>
+</head>
+<body>
+<nav><div class="shell nav-inner"><a class="brand" href="../"><span class="clock">◷</span> Market Clock</a><div class="navlinks"><a href="../forts/">Фьючерсы</a><a href="./" aria-current="page">Торговый план</a></div><span class="local-status" id="storageStatus">Локальные данные</span></div></nav>
+<main class="shell">
+<header class="pagehead"><div><h1>Торговый план</h1><p>Рассчитай весь сценарий сделки до входа: объём, стоп, цели и риск остатка.</p></div><div class="actions"><button id="copy" class="secondary">Копировать план</button><button id="export" class="secondary">Скачать JSON</button><label class="button secondary import">Загрузить JSON<input type="file" id="import" accept=".json,application/json"></label></div></header>
+<section class="panel daily" aria-labelledby="dailyTitle">
+ <div class="section-title"><h2 id="dailyTitle">Дневной риск</h2><button id="newDay" class="smallbtn">Новый день</button></div>
+ <div id="dayNote" class="muted note"></div>
+ <div class="fields daily-fields">
+  <label>Лимит убытка, ₽<input id="dailyLimit" data-global="dailyLimit" inputmode="decimal"></label>
+  <label>Результат дня, ₽<input id="realized" data-global="realized" inputmode="decimal"><span class="hint">Фактический, со знаком ±</span></label>
+  <label>Риск прочих позиций, ₽<input id="externalRisk" data-global="externalRisk" inputmode="decimal"><span class="hint">Включая сделки вне калькулятора</span></label>
+  <label>Доп. резерв, ₽<input id="buffer" data-global="buffer" inputmode="decimal"></label>
+  <label>Цель дня, ₽<input id="dailyGoal" data-global="dailyGoal" inputmode="decimal"></label>
+ </div>
+ <div class="daily-summary"><div class="hero-stat"><span>Остаток бюджета</span><strong id="dailyRemaining">—</strong><small id="dailySub">—</small></div><div class="risk-area"><div class="risk-line"><span>Совокупный риск активных планов</span><b id="dailyUsed">—</b></div><div class="bar" role="progressbar" aria-label="Использованный лимит риска"><div id="riskFill"></div></div><div class="risk-line"><span>При дополнительном гэпе</span><b id="dailyStress">—</b></div></div><div class="goal-stat"><span>Сценарный итог дня</span><strong id="dailyPotential">—</strong><small id="dailyGoalStatus">—</small></div></div>
+ <p class="muted note">Прибыль дня не увеличивает бюджет риска. Планы суммируются без взаимозачёта; закрытые сделки внеси в результат дня, исключив их из активных.</p>
+</section>
+<div class="workbar"><div id="tabs" class="tabs" role="group" aria-label="Сценарии сделок"></div><button class="primary" id="addPlan">+ Сделка</button></div>
+<div class="workspace">
+<aside class="panel setup">
+ <div class="section-title"><h2>Параметры</h2><label class="toggle"><input type="checkbox" data-plan="active" id="active"> Учитывать в риске</label></div>
+ <label>Название плана<input id="name" data-plan="name" placeholder="Например, интрадей"></label>
+ <div class="fields two"><label>Режим<select id="horizon" data-plan="horizon"><option value="day">Интрадей</option><option value="swing">Среднесрочный</option></select></label><label>Сторона<select id="side" data-plan="side"><option value="long">Лонг ↗</option><option value="short">Шорт ↘</option></select></label></div>
+ <div class="ticker-line"><label>Тикер / контракт<input id="symbol" data-plan="symbol" list="contracts" autocomplete="off" placeholder="Например, GDH7"><datalist id="contracts"></datalist></label><button id="applySpec" class="secondary" title="Применить спецификацию">Применить</button></div>
+ <p class="hint" id="reference">Справочник MOEX загружается…</p>
+ <div class="fields two"><label>Шаг цены<input id="tick" data-plan="tick" inputmode="decimal"></label><label>Цена шага<select id="currency" data-plan="currency"><option value="RUB">Рубли (₽)</option><option value="USD">Доллары ($)</option></select></label><label>Стоимость шага<input id="tickValue" data-plan="tickValue" inputmode="decimal"></label><label id="fxWrap">Курс USD/RUB<input id="fx" data-plan="fx" inputmode="decimal"></label></div>
+ <p id="pointValue" class="hint"></p>
+ <hr>
+ <div class="fields two"><label>Риск сделки, ₽<input id="budget" data-plan="budget" inputmode="decimal"></label><label>Цель сделки, ₽<input id="goal" data-plan="goal" inputmode="decimal"></label></div>
+ <label class="stop-label">Начальный стоп (цена)<input id="stop" data-plan="stop" inputmode="decimal"></label>
+ <div class="actions compact"><button class="secondary" id="solveStop">Стоп по риску</button><button class="secondary" id="size">Объём по риску</button></div>
+ <details open><summary>Издержки и стресс</summary><div class="fields two"><label>Комиссия за круг, ₽<input data-plan="fee" id="fee" inputmode="decimal"></label><label>Вход, шагов<input data-plan="entrySlip" id="entrySlip" inputmode="numeric"></label><label>Стоп, шагов<input data-plan="stopSlip" id="stopSlip" inputmode="numeric"></label><label>Выход, шагов<input data-plan="targetSlip" id="targetSlip" inputmode="numeric"></label><label>Доп. гэп, шагов<input data-plan="gap" id="gap" inputmode="numeric"></label></div><p class="hint">Число шагов цены, не пунктов. Комиссия на один контракт за обе стороны уже включена.</p></details>
+ <div class="actions bottom-actions"><button id="duplicate" class="secondary">Дублировать</button><button id="removePlan" class="danger-btn">Удалить план</button></div>
+</aside>
+<div class="maincol">
+ <section class="summary-grid" aria-label="Результаты сделки">
+  <div class="panel metric"><span>Объём / средний вход</span><b id="qtyAvg">—</b><small id="bePrice">—</small></div>
+  <div class="panel metric"><span>Риск по стопу</span><b id="tradeRisk" class="negative">—</b><small id="tradeStress">—</small></div>
+  <div class="panel metric"><span>Сценарная прибыль</span><b id="tradeProfit">—</b><small id="tradeRR">—</small></div>
+ </section>
+ <div id="messages" role="status" aria-live="polite"></div>
+ <section class="panel ladder">
+  <div class="section-title"><div><h2>Лесенка входов</h2><p class="hint">Порядок исполнения сверху вниз; объём 0 выключает ступень.</p></div><button id="addEntry" class="secondary">+ Вход</button></div>
+  <div class="table-wrap"><table class="entry-table"><thead><tr><th>Ступень</th><th>Цена</th><th>Контракты</th><th>Риск ступени</th><th>Общий риск</th><th><span class="sr">Удалить</span></th></tr></thead><tbody id="entryRows"></tbody></table></div>
+  <p class="hint" id="entryTotal">—</p>
+  <div class="avg-limit"><span>Допустимая средняя цена входа по бюджету</span><strong id="entryLimit">—</strong><small id="entryLimitNote">—</small></div>
+  <details class="entry-generator"><summary>Распределить входы по диапазону</summary><div class="fields generator-fields"><label>Первая цена<input id="ladderStart" inputmode="decimal" placeholder="Цена"></label><label>Последняя цена<input id="ladderEnd" inputmode="decimal" placeholder="Цена"></label><label>Ступеней<input id="ladderSteps" value="3" inputmode="numeric"></label><label>Всего контрактов<input id="ladderQty" inputmode="numeric" placeholder="Объём"></label></div><button id="generateEntries" class="secondary">Разложить входы</button><p class="hint">Равные объёмы, цены округляются до шага. Создаёт новую лесенку, текущие стоп и цели не меняет.</p></details>
+ </section>
+ <section class="panel ladder exit-panel">
+  <div class="section-title"><div><h2>Лесенка выходов</h2><p class="hint">После исполнения всех входов. Новый стоп действует на остаток позиции.</p></div><button id="addExit" class="secondary">+ Выход</button></div>
+  <div class="actions compact"><button id="autoTargets" class="secondary">50 / 25 / 25 · цели 1/2/3R</button><button id="autoBe" class="secondary">Стопы в безубыток</button></div>
+  <div class="table-wrap"><table class="exit-table"><thead><tr><th>Цель</th><th>Цена</th><th>Закрыть</th><th>Новый стоп</th><th>Прибыль ступени</th><th>Остаток / итог при стопе</th><th><span class="sr">Удалить</span></th></tr></thead><tbody id="exitRows"></tbody></table></div>
+  <div class="exit-summary"><div><small>Сценарий всех целей</small><b id="fullProfit">—</b></div><div><small>Не закрыто целями</small><b id="remainingQty">—</b></div><div><small>Цена выхода всей позиции для цели</small><b id="goalPrice">—</b></div></div>
+ </section>
+ <section class="panel scenario"><h2>Риск по этапам</h2><div id="scenarioBars" class="scenario-bars"></div><p class="hint">После каждой цели: итог сделки, если дальнейшее движение закончится последним стопом.</p></section>
+</div></div>
+<details class="panel methodology"><summary>Как считаются риск, прибыль и стопы</summary><p>Стоимость пункта = стоимость шага / шаг цены. Для USD-контракта стоимость шага переводится в рубли по указанному курсу. Результат = направление × изменение цены × стоимость пункта × число контрактов минус комиссия и заданное проскальзывание. Для выходов используется взвешенная средняя цена всех входов. Суммарный начальный риск считается по всем входам при едином стопе; при последовательном исполнении таблица показывает накопление риска.</p><p>Допустимая средняя цена входа рассчитывается из стопа, суммарного объёма, издержек и меньшего из дневного и сделочного бюджета. «Стоп по риску» округляет цену к входу до допустимого шага. «Объём по риску» меняет объёмы пропорционально, сохраняя целые контракты. Цели 1/2/3R основаны на риске на контракт с учётом издержек. «Стопы в безубыток» рассчитывает общий результат сделки с уже закрытыми ступенями и не расширяет стоп. Незакрытый остаток в сценарной прибыли считается по последнему стопу, а не несуществующей цели.</p><p>Все расчёты сценарные. Лимит не гарантирован: возможны гэпы, изменение биржевой стоимости шага, курс, нехватка ликвидности и расхождение исполнения с планом. Проверь спецификацию и заявки у брокера. Сервис не отправляет ордера и не требует подключения счёта.</p><p>Справочник берётся из существующей страницы <a href="../forts/">Фьючерсы MOEX</a>; это снимок, не поток котировок. Ручной ввод доступен без сети. Ссылки: <a href="https://www.moex.com/ru/derivatives/" target="_blank" rel="noopener">Мосбиржа</a> · <a href="https://www.cmegroup.com/" target="_blank" rel="noopener">CME</a>.</p></details>
+<footer>Данные хранятся локально в браузере. Экспорт JSON содержит введённые тобой планы — храни его приватно.</footer>
+</main><div id="toast" role="status" aria-live="polite"></div>
+</body></html>
